@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>AgenticSdlc.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Templates\**\*.txt" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>agentic-sdlc</ToolCommandName>
+    <PackageId>AgenticSdlc.Cli</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>marvingarcia25</Authors>
+    <Description>Golden-path scaffold generator for the Agentic SDLC reference architecture: creates a new .NET 8 Azure Function project pre-wired with rate limiting, CI, tests, Docker, Kubernetes, and the 7-agent Claude cast.</Description>
+    <PackageProjectUrl>https://github.com/marvingarcia25/agentic-sdlc-scaffold</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/marvingarcia25/agentic-sdlc-scaffold</RepositoryUrl>
+    <PackageTags>dotnet-tool;scaffold;azure-functions;agentic-sdlc</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+</Project>

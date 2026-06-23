@@ -1,0 +1,48 @@
+using __PROJECT_NAME__.RateLimiting;
+using Microsoft.Extensions.Options;
+using Xunit;
+
+namespace __PROJECT_NAME__.Tests;
+
+public class ApiKeyTierRateLimiterTests
+{
+    [Fact]
+    public async Task CheckAsync_AllowsRequestsWithinTierLimit()
+    {
+        var options = Options.Create(new RateLimitOptions
+        {
+            DefaultTier = "free",
+            Tiers = new Dictionary<string, TierLimit>
+            {
+                ["free"] = new TierLimit(RequestsPerWindow: 2, WindowSeconds: 60)
+            }
+        });
+        var rateLimiter = new ApiKeyTierRateLimiter(options);
+
+        var first = await rateLimiter.CheckAsync("test-key", CancellationToken.None);
+        var second = await rateLimiter.CheckAsync("test-key", CancellationToken.None);
+
+        Assert.True(first.IsAllowed);
+        Assert.True(second.IsAllowed);
+    }
+
+    [Fact]
+    public async Task CheckAsync_RejectsRequestsBeyondTierLimit()
+    {
+        var options = Options.Create(new RateLimitOptions
+        {
+            DefaultTier = "free",
+            Tiers = new Dictionary<string, TierLimit>
+            {
+                ["free"] = new TierLimit(RequestsPerWindow: 1, WindowSeconds: 60)
+            }
+        });
+        var rateLimiter = new ApiKeyTierRateLimiter(options);
+
+        await rateLimiter.CheckAsync("test-key", CancellationToken.None);
+        var thirdRequest = await rateLimiter.CheckAsync("test-key", CancellationToken.None);
+
+        Assert.False(thirdRequest.IsAllowed);
+        Assert.True(thirdRequest.RetryAfterSeconds > 0);
+    }
+}

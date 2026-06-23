@@ -1,0 +1,14 @@
+namespace __PROJECT_NAME__.RateLimiting;
+
+/// <summary>
+/// Checks whether a request identified by an API key is within its tier's rate limit.
+/// </summary>
+public interface IRateLimiter
+{
+    Task<RateLimitResult> CheckAsync(string apiKey, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Outcome of a rate limit check for a single request.
+/// </summary>
+public sealed record RateLimitResult(bool IsAllowed, string Tier, int RetryAfterSeconds);

@@ -1,0 +1,15 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated"
+  },
+  "RateLimiting": {
+    "DefaultTier": "free",
+    "Tiers": {
+      "free": { "RequestsPerWindow": 60, "WindowSeconds": 60 },
+      "standard": { "RequestsPerWindow": 600, "WindowSeconds": 60 },
+      "premium": { "RequestsPerWindow": 6000, "WindowSeconds": 60 }
+    }
+  }
+}

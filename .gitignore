@@ -1,0 +1,17 @@
+## .NET build output
+bin/
+obj/
+out/
+
+## Visual Studio / Rider
+.vs/
+.idea/
+*.user
+*.suo
+
+## dotnet tool packaging output
+nupkg/
+
+## OS noise
+.DS_Store
+Thumbs.db

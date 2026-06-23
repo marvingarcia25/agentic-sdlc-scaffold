@@ -1,0 +1,67 @@
+using System.Collections.Concurrent;
+using Microsoft.Extensions.Options;
+
+namespace __PROJECT_NAME__.RateLimiting;
+
+/// <summary>
+/// In-memory, fixed-window rate limiter keyed by the caller's API key tier.
+/// This is a starter implementation: swap the in-memory store for a distributed
+/// cache (e.g. Redis) before running multiple instances in production.
+/// </summary>
+public sealed class ApiKeyTierRateLimiter : IRateLimiter
+{
+    private readonly RateLimitOptions _options;
+    private readonly ConcurrentDictionary<string, RequestWindow> _windowsByApiKey = new();
+
+    public ApiKeyTierRateLimiter(IOptions<RateLimitOptions> options)
+    {
+        _options = options.Value;
+    }
+
+    public Task<RateLimitResult> CheckAsync(string apiKey, CancellationToken cancellationToken)
+    {
+        var tier = ResolveTier(apiKey);
+        var limit = _options.Tiers.GetValueOrDefault(tier) ?? _options.Tiers[_options.DefaultTier];
+        var window = _windowsByApiKey.GetOrAdd(apiKey, _ => new RequestWindow());
+
+        lock (window)
+        {
+            ResetWindowIfExpired(window, limit.WindowSeconds);
+            window.RequestCount++;
+
+            var isAllowed = window.RequestCount <= limit.RequestsPerWindow;
+            var retryAfterSeconds = isAllowed ? 0 : SecondsUntilWindowResets(window, limit.WindowSeconds);
+
+            return Task.FromResult(new RateLimitResult(isAllowed, tier, retryAfterSeconds));
+        }
+    }
+
+    /// <summary>
+    /// Tier resolution is a placeholder: replace with a lookup against your API key store.
+    /// Unrecognized or missing keys fall back to the most restrictive (default) tier.
+    /// </summary>
+    private string ResolveTier(string apiKey) =>
+        string.IsNullOrWhiteSpace(apiKey) ? _options.DefaultTier : _options.DefaultTier;
+
+    private static void ResetWindowIfExpired(RequestWindow window, int windowSeconds)
+    {
+        if (DateTimeOffset.UtcNow - window.WindowStart >= TimeSpan.FromSeconds(windowSeconds))
+        {
+            window.WindowStart = DateTimeOffset.UtcNow;
+            window.RequestCount = 0;
+        }
+    }
+
+    private static int SecondsUntilWindowResets(RequestWindow window, int windowSeconds)
+    {
+        var elapsed = DateTimeOffset.UtcNow - window.WindowStart;
+        var remaining = TimeSpan.FromSeconds(windowSeconds) - elapsed;
+        return (int)Math.Max(1, Math.Ceiling(remaining.TotalSeconds));
+    }
+
+    private sealed class RequestWindow
+    {
+        public DateTimeOffset WindowStart { get; set; } = DateTimeOffset.UtcNow;
+        public int RequestCount { get; set; }
+    }
+}

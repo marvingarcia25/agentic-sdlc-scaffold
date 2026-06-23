@@ -1,0 +1,17 @@
+using __PROJECT_NAME__.RateLimiting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+var host = new HostBuilder()
+    .ConfigureFunctionsWorkerDefaults()
+    .ConfigureServices(services =>
+    {
+        services.AddOptions<RateLimitOptions>()
+            .Configure<IConfiguration>((options, configuration) =>
+                configuration.GetSection(RateLimitOptions.SectionName).Bind(options));
+        services.AddSingleton<IRateLimiter, ApiKeyTierRateLimiter>();
+    })
+    .Build();
+
+host.Run();

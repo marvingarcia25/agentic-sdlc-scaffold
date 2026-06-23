@@ -1,0 +1,70 @@
+using System.Net;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.Azure.Functions.Worker.Http;
+using Microsoft.Extensions.Logging;
+using __PROJECT_NAME__.RateLimiting;
+
+namespace __PROJECT_NAME__.Functions;
+
+/// <summary>
+/// Starter HTTP-triggered function for __PROJECT_NAME__.
+/// Demonstrates the golden-path pattern: every public endpoint is rate-limited
+/// per API key tier before any business logic runs.
+/// </summary>
+public sealed class HelloFunction
+{
+    private readonly ILogger<HelloFunction> _logger;
+    private readonly IRateLimiter _rateLimiter;
+
+    public HelloFunction(ILogger<HelloFunction> logger, IRateLimiter rateLimiter)
+    {
+        _logger = logger;
+        _rateLimiter = rateLimiter;
+    }
+
+    [Function("Hello")]
+    public async Task<HttpResponseData> RunAsync(
+        [HttpTrigger(AuthorizationLevel.Function, "get", "post", Route = "hello")] HttpRequestData request,
+        CancellationToken cancellationToken)
+    {
+        var apiKey = ExtractApiKey(request);
+        var rateLimitResult = await _rateLimiter.CheckAsync(apiKey, cancellationToken);
+
+        if (!rateLimitResult.IsAllowed)
+        {
+            _logger.LogWarning("Rate limit exceeded for API key tier {Tier}", rateLimitResult.Tier);
+            return await BuildRateLimitedResponseAsync(request, rateLimitResult);
+        }
+
+        var response = request.CreateResponse(HttpStatusCode.OK);
+        await response.WriteAsJsonAsync(new { message = "Hello from __PROJECT_NAME__", tier = rateLimitResult.Tier });
+        return response;
+    }
+
+    private static string ExtractApiKey(HttpRequestData request)
+    {
+        const string apiKeyHeaderName = "x-api-key";
+
+        if (request.Headers.TryGetValues(apiKeyHeaderName, out var values))
+        {
+            return values.FirstOrDefault() ?? string.Empty;
+        }
+
+        return string.Empty;
+    }
+
+    private static async Task<HttpResponseData> BuildRateLimitedResponseAsync(
+        HttpRequestData request,
+        RateLimitResult rateLimitResult)
+    {
+        var response = request.CreateResponse(HttpStatusCode.TooManyRequests);
+        response.Headers.Add("Retry-After", rateLimitResult.RetryAfterSeconds.ToString());
+        await response.WriteAsJsonAsync(new
+        {
+            error = "rate_limit_exceeded",
+            tier = rateLimitResult.Tier,
+            retryAfterSeconds = rateLimitResult.RetryAfterSeconds
+        });
+        return response;
+    }
+}

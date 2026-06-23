@@ -1,0 +1,26 @@
+# CLAUDE.md
+
+Project-specific guidance for AI agents working in __PROJECT_NAME__.
+
+## What this project is
+__PROJECT_NAME__ is a .NET 8 isolated-process Azure Function, scaffolded from the
+[agentic-sdlc-scaffold](https://github.com/marvingarcia25/agentic-sdlc-scaffold) golden path.
+Every HTTP-triggered endpoint is wired through `IRateLimiter` (`src/RateLimiting/`) before
+business logic runs — do not bypass this for new endpoints.
+
+## Conventions
+- Isolated-process Azure Functions (.NET 8), not in-process.
+- Configuration is bound via `IOptions<T>`, never read directly from `IConfiguration` inside business logic.
+- DI registrations use interfaces (`IRateLimiter`), never concrete types.
+- Tests live in `tests/__PROJECT_NAME__.Tests` and use xUnit.
+- Small, single-purpose methods; guard clauses over nested conditionals.
+
+## Agent cast
+This project ships with role definitions for a 7-agent SDLC cast under `.claude/agents/`:
+planning, implementation, QA, code-review, security-review, deployment, observability.
+Use the matching agent for the stage of work you're doing.
+
+## Before you change rate limiting
+The current `ApiKeyTierRateLimiter` is in-memory and fixed-window — a starter implementation.
+If you swap it for a distributed store, keep the `IRateLimiter` contract stable so the Function
+layer doesn't need to change.

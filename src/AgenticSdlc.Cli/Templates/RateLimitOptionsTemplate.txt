@@ -1,0 +1,21 @@
+namespace __PROJECT_NAME__.RateLimiting;
+
+/// <summary>
+/// Per-tier request limits, bound from the "RateLimiting" section of configuration.
+/// Tiers are looked up by API key prefix in <see cref="ApiKeyTierRateLimiter"/>.
+/// </summary>
+public sealed class RateLimitOptions
+{
+    public const string SectionName = "RateLimiting";
+
+    public Dictionary<string, TierLimit> Tiers { get; init; } = new()
+    {
+        ["free"] = new TierLimit(RequestsPerWindow: 60, WindowSeconds: 60),
+        ["standard"] = new TierLimit(RequestsPerWindow: 600, WindowSeconds: 60),
+        ["premium"] = new TierLimit(RequestsPerWindow: 6000, WindowSeconds: 60)
+    };
+
+    public string DefaultTier { get; init; } = "free";
+}
+
+public sealed record TierLimit(int RequestsPerWindow, int WindowSeconds);
