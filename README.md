@@ -1,6 +1,6 @@
 # agentic-sdlc-scaffold
 
-A .NET 8 CLI that generates a new project pre-wired with the "golden path" guardrails
+A .NET 8 CLI that generates a new project pre-wired with the "agentic sdlc" guardrails
 for the [Agentic SDLC Studio](https://agentic-sdlc-studio-o685u.azurewebsites.net/)
 reference architecture — so teams start from a compliant baseline instead of having to
 remember to add rate limiting, CI, tests, and agent role definitions after the fact.
