@@ -55,10 +55,10 @@ dotnet run --project src/AgenticSdlc.Cli -- list
 agentic-sdlc list
 
 # Scaffold a new project in the current directory
-agentic-sdlc new PaymentsApi
+agentic-sdlc new JohnDoesApi
 
 # Scaffold into a specific directory, overwriting if it already exists
-agentic-sdlc new PaymentsApi --output ./services --force
+agentic-sdlc new JohnDoesApi --output ./services --force
 
 agentic-sdlc --help
 agentic-sdlc --version
@@ -67,7 +67,7 @@ agentic-sdlc --version
 After generating a project:
 
 ```bash
-cd PaymentsApi
+cd JohnDoesApi
 dotnet build
 dotnet test
 ```
